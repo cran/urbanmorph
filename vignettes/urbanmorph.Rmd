@@ -1,0 +1,161 @@
+---
+title: "Urban-fabric typology of a synthetic town"
+output:
+  rmarkdown::html_vignette:
+    math_method: katex
+vignette: >
+  %\VignetteIndexEntry{Urban-fabric typology of a synthetic town}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 5.2)
+```
+
+This vignette runs the typology method of Fleischmann et al. (2022) step by step on
+`demo_town()`, a synthetic town with six planted fabrics, and checks that the
+planted fabrics come back. The same chain is wrapped in `morph_typology()`.
+
+```{r}
+library(urbanmorph)
+town <- demo_town()
+length(town$buildings)
+length(town$cells)
+table(town$truth)
+```
+
+Polygons are plain two-column coordinate matrices (a list of rings per polygon,
+holes after the exterior), the nesting sf uses, so `sf` objects can be passed to
+every function as they are.
+
+## Building characters
+
+Each footprint is measured on its own: dimensions, shape and orientation. With
+heights the volume, floor area, form factor and volume to facade ratio follow.
+The registry lists every formula:
+
+```{r}
+reg <- morph_indicators()
+head(reg[, c("key", "formula", "unit")], 8)
+b <- building_characters(town$buildings, height = town$height)
+summary(b[, c("bld_area", "bld_elongation", "bld_shared_walls", "bld_height")])
+```
+
+Two of the formulas, in the notation of the registry's `latex` column:
+circular compactness $A / (\pi\, r_{\mathrm{SEC}}^{2})$, with $r_{\mathrm{SEC}}$ the
+radius of the smallest enclosing circle, and the equivalent rectangular index
+$\sqrt{A / A_{\mathrm{MRR}}}\; P_{\mathrm{MRR}} / P$, with MRR the minimum rotated
+rectangle.
+
+## Cells, contiguity and context
+
+Every plot of the demo town is a cell holding at most one building. Queen
+contiguity links cells that share a vertex; the contextual statistics describe
+each character over the cells within $k = 3$ topological steps,
+$N_k(i) = \{i\} \cup \{\, j : \delta(i, j) \le k \,\}$.
+
+```{r}
+w <- contiguity(town$cells, "queen")
+w
+cc <- cell_characters(town$cells, town$buildings, town$building_of, weights = w,
+                      height = town$height)
+bcell <- b[ifelse(is.na(town$building_of), 1L, town$building_of), ]
+bcell[is.na(town$building_of), ] <- NA
+primary <- cbind(bcell, cc)
+varies <- function(v) isTRUE(stats::sd(v, na.rm = TRUE) > 0)
+primary <- primary[, vapply(primary, varies, TRUE)]
+ctx <- contextual(primary, w, stats = c("mean", "iqr", "simpson"), order = 3)
+dim(ctx)
+```
+
+The interquartile range is $Q_{75} - Q_{25}$ and the Simpson diversity
+$D = 1 - \sum_{b=1}^{B} p_b^{2}$ over seven bins cut at the global quantiles of
+the character.
+
+## Standardisation, components and the number of types
+
+The characters are turned into z-scores
+$z_{if} = (x_{if} - \bar x_f) / s_f$, reduced by principal components to 95 percent
+of the variance, and $k$ is read at the elbow of the within-cluster sum of squares
+$W_k = \sum_{c=1}^{k} \sum_{i \in c} \lVert \mathbf{y}_i - \boldsymbol{\mu}_c \rVert^{2}$
+(Kneedle).
+
+```{r}
+z <- standardise(cbind(primary, ctx))$scores
+p <- pca(z, 0.95)
+ncol(p$scores)
+d <- select_k(p$scores, 2, 10, seed = 42)
+d$curves[, c("k", "silhouette", "ch", "db", "inertia")]
+d$chosen_k
+```
+
+```{r, fig.height = 3.6}
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+plot(d$curves$k, d$curves$inertia, type = "b", xlab = "k",
+     ylab = "Within-cluster sum of squares")
+points(d$chosen_k, d$curves$inertia[d$curves$k == d$chosen_k],
+       cex = 2.2, col = "#C2410C", lwd = 2)
+plot(d$curves$k, d$curves$silhouette, type = "b", xlab = "k", ylab = "Silhouette")
+par(op)
+```
+
+## Clustering and type cards
+
+```{r}
+labels <- cluster_fit(p$scores, d$chosen_k, "kmeans", seed = 42)
+types <- type_cards(cbind(primary, ctx), labels, area = primary$cell_area,
+                    profile = names(primary))
+types
+adjusted_rand_index(labels, town$truth)
+table(type = labels, fabric = abbreviate(town$truth, 8))
+```
+
+Each card carries the cluster medians, the median robust z-score of every
+character and its most distinctive characters:
+
+```{r}
+types$distinctive[[1]]
+```
+
+```{r, fig.height = 6.2}
+plot_cells <- function(cells, col) {
+  xy <- do.call(rbind, cells)
+  plot(NA, xlim = range(xy[, 1]), ylim = range(xy[, 2]), asp = 1,
+       axes = FALSE, xlab = "", ylab = "")
+  for (i in seq_along(cells)) {
+    polygon(cells[[i]], col = col[i], border = "white", lwd = 0.4)
+  }
+}
+shade <- grDevices::adjustcolor("black", 0.55)
+layout(matrix(1:2), heights = c(5, 1.2))
+op <- par(mar = c(0, 0, 0, 0))
+plot_cells(town$cells, types$cards$colour[labels])
+for (g in town$buildings) polygon(g, col = shade, border = NA)
+plot.new()
+legend("center", legend = types$cards$name, fill = types$cards$colour,
+       ncol = 2, cex = 0.8, bty = "n")
+par(op)
+layout(1)
+```
+
+## The whole chain in one call
+
+```{r}
+lab <- morph_typology(town$buildings, town$cells, town$building_of,
+                      town$height, k_max = 10)
+lab$k
+adjusted_rand_index(lab$labels, town$truth)
+```
+
+## References
+
+Fleischmann, M., Feliciotti, A., Romice, O. and Porta, S. (2022). Methodological
+foundation of a numerical taxonomy of urban form. *Environment and Planning B:
+Urban Analytics and City Science*, 49(4), 1283-1299.
+doi:10.1177/23998083211059835.
+
+Satopaa, V., Albrecht, J., Irwin, D. and Raghavan, B. (2011). Finding a "kneedle"
+in a haystack: detecting knee points in system behavior. *31st International
+Conference on Distributed Computing Systems Workshops*, 166-171.
+doi:10.1109/ICDCSW.2011.20.

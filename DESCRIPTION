@@ -1,0 +1,41 @@
+Package: urbanmorph
+Type: Package
+Title: Urban Morphometrics and Urban-Fabric Typology
+Version: 0.1.0
+Authors@R: 
+    person("Yusuf", "Eminoğlu", email = "geospacephilo@gmail.com",
+           role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0009-0005-6000-2934"))
+Description: Quantitative description of urban form from building footprints
+    and their plots or tessellation cells, following the 'momepy'
+    characters of Fleischmann (2019) <doi:10.21105/joss.01807> and the
+    typology method of Fleischmann et al. (2022)
+    <doi:10.1177/23998083211059835>. Computes dimension, shape,
+    intensity and distribution characters of buildings, cells and blocks,
+    contiguity and distance-based spatial weights, contextual statistics
+    over k-order neighbourhoods (mean, median, interquartile and interdecile
+    range, Simpson diversity, Theil and Gini), standardisation, principal
+    components, k-means++ and Ward clustering, the choice of the number of
+    types by the elbow of the within-cluster sum of squares (Satopaa et al.
+    2011 <doi:10.1109/ICDCSW.2011.20>), silhouette, Calinski-Harabasz and
+    Davies-Bouldin indices, and rule-based type cards. Written in base R;
+    polygons are plain coordinate matrices with the nesting of 'sf', so 'sf'
+    objects can be passed directly. It is the analytical core of the 'QGIS'
+    plugin '02Morphometrics'.
+License: GPL (>= 2)
+URL: https://gitlab.com/geophilo1/urbanmorph
+Depends: R (>= 4.1.0)
+Imports: stats, utils
+Suggests: knitr, rmarkdown, sf, testthat (>= 3.0.0)
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Encoding: UTF-8
+Language: en-GB
+Config/roxygen2/version: 8.1.1
+NeedsCompilation: no
+Packaged: 2026-11-19 20:37:41 UTC; YE
+Author: Yusuf Eminoğlu [aut, cre, cph] (ORCID:
+    <https://orcid.org/0009-0005-6000-2934>)
+Maintainer: Yusuf Eminoğlu <geospacephilo@gmail.com>
+Repository: CRAN
+Date/Publication: 2026-12-12 11:40:02 UTC
