@@ -139,8 +139,7 @@ registry_table <- function() {
 #'
 #' One row per character computed by this package, with its level (building,
 #' cell or block), category, label, plain-text formula, KaTeX formula, unit and
-#' reference. The keys, formulas and references are those of the QGIS plugin
-#' 02Morphometrics, which also computes street segment and node characters.
+#' reference.
 #'
 #' @param level Optional level to filter on: \code{"building"}, \code{"cell"} or
 #'   \code{"block"}.
@@ -316,12 +315,23 @@ components <- function(n, i, j) {
   vapply(seq_len(n), find, 0L)
 }
 
+# TRUE when the polygon has at least one part and every exterior ring has three or more
+# distinct vertices.
+rings_valid <- function(g) {
+  parts <- polygon_parts(g)
+  length(parts) > 0L && all(vapply(parts, function(p) {
+    length(p) > 0L && nrow(unique(as_ring(p[[1L]]))) >= 3L
+  }, TRUE))
+}
+
 #' Building characters
 #'
 #' Dimension, shape and distribution characters of building footprints
 #' (see [morph_indicators()] for the formulas). Height characters are written
 #' only when heights are given; undefined values are \code{NA}, never a
-#' sentinel.
+#' sentinel. A footprint whose exterior ring (of any part) has fewer than three
+#' distinct vertices is kept, with its area, perimeter and shared walls and
+#' \code{NA} shape and height characters, and a warning lists it.
 #'
 #' @param buildings List of polygons, or an sf / sfc object (see [as_polygons()]).
 #' @param height Optional numeric vector of building heights in metres.
@@ -342,9 +352,19 @@ building_characters <- function(buildings, height = NULL, keys = NULL, floor_hei
   reg <- registry_table()
   has_h <- any(is.finite(height))
   if (!has_h) want <- want[!want %in% reg$key[reg$needs == "height"]]
+  bad <- which(!vapply(buildings, rings_valid, TRUE))
+  if (length(bad)) {
+    shown <- paste(utils::head(bad, 10L), collapse = ", ")
+    if (length(bad) > 10L) shown <- sprintf("%s and %d more", shown, length(bad) - 10L)
+    warning(sprintf(paste("%d footprint(s) have an exterior ring with fewer than three distinct",
+                          "vertices (building %s); their shape and height characters are NA."),
+                    length(bad), shown), call. = FALSE)
+  }
   cols <- matrix(NA_real_, n, length(want), dimnames = list(NULL, want))
   for (i in seq_len(n)) {
-    v <- building_values(shape_record(buildings[[i]]), height[i], floor_height)
+    g <- buildings[[i]]
+    rec <- if (i %in% bad) list(area = polygon_area(g), perimeter = polygon_perimeter(g)) else shape_record(g)
+    v <- building_values(rec, height[i], floor_height)
     hit <- intersect(names(v), want)
     if (length(hit)) cols[i, hit] <- unlist(v[hit])
   }

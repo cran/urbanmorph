@@ -8,7 +8,7 @@ kmeans_pp(
   X,
   k,
   seed = 42L,
-  n_init = 10L,
+  n_init = 30L,
   max_iter = 300L,
   tol = 1e-10,
   weights = NULL

@@ -1,4 +1,5 @@
-# Analytic values of tests/smoke_geometry.py of the QGIS plugin.
+# Analytic values of the building characters, then the Python reference values on a
+# fixture (data-raw/make_fixtures.py).
 
 test_that("square 10 m: every building character is analytic", {
   v <- bvals(rect(0, 0, 10, 10), h = 9)
@@ -70,7 +71,7 @@ test_that("128-gon: area, circular compactness, no corners, squareness NA", {
   expect_equal(v$bld_elongation, 1, tolerance = 1e-3)
 })
 
-test_that("25 random polygons match the plugin's numpy geometry", {
+test_that("25 random polygons match the numpy reference geometry", {
   verts <- fixture("polygons.csv")
   ref <- fixture("polygon_shapes.csv")
   for (r in seq_len(nrow(ref))) {
@@ -78,7 +79,10 @@ test_that("25 random polygons match the plugin's numpy geometry", {
     rec <- shape_record(p)
     for (k in c("area", "perimeter", "hull_area", "mrr_area", "mrr_length", "mrr_width",
                 "mrr_angle", "sec_r", "corners", "squareness", "cc_mean", "cc_std", "cx", "cy")) {
-      expect_equal(rec[[k]], ref[[k]][r], tolerance = 1e-9, label = paste(ref$id[r], k))
+      # the angle of a short hull edge moves by ~1e-9 degrees when a vertex parses one ulp
+      # off (no long double: noLD builds, macOS arm64)
+      tol <- if (k == "mrr_angle") 1e-7 else 1e-9
+      expect_equal(rec[[k]], ref[[k]][r], tolerance = tol, label = paste(ref$id[r], k))
     }
   }
 })

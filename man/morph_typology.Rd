@@ -18,7 +18,8 @@ morph_typology(
   k_min = 2L,
   k_max = 12L,
   method = c("kmeans", "ward"),
-  seed = 42L
+  seed = 42L,
+  n_init = 30L
 )
 }
 \arguments{
@@ -41,13 +42,15 @@ level); default every available key.}
 
 \item{pca_variance}{Share of variance kept by the principal components.}
 
-\item{k}{Number of types; \code{NULL} chooses it with \code{\link[=select_k]{select_k()}}.}
+\item{k}{Number of types, at least 2; \code{NULL} chooses it with \code{\link[=select_k]{select_k()}}.}
 
 \item{k_min, k_max}{Range searched when \code{k} is \code{NULL}.}
 
 \item{method}{\code{"kmeans"} or \code{"ward"}.}
 
 \item{seed}{Seed.}
+
+\item{n_init}{k-means starts of the final clustering (see \code{\link[=cluster_fit]{cluster_fit()}}).}
 }
 \value{
 A list with \code{primary} (data frame of primary characters per
@@ -57,7 +60,7 @@ cell), \code{context} (contextual characters), \code{pca} (see \code{\link[=pca]
 \code{\link[=cluster_margin]{cluster_margin()}}) and \code{types} (see \code{\link[=type_cards]{type_cards()}}).
 }
 \description{
-The whole chain of the 02Morphometrics lab on cells that are already
+The whole typology chain on cells that are already
 given: building and cell characters, contextual statistics over k-order
 queen contiguity, standardisation, principal components, the number of
 types by the elbow rule, clustering and type cards.

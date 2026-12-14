@@ -4,7 +4,7 @@
 \alias{cluster_fit}
 \title{Fit cluster labels}
 \usage{
-cluster_fit(X, k, method = c("kmeans", "ward"), seed = 42L, n_init = 10L)
+cluster_fit(X, k, method = c("kmeans", "ward"), seed = 42L, n_init = 30L)
 }
 \arguments{
 \item{X}{Numeric matrix.}

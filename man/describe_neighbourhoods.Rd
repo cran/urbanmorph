@@ -28,6 +28,11 @@ quantiles of \code{x}; Theil and Gini are defined for non-negative values
 only.
 }
 \details{
+An IQR or IDR no larger than \eqn{\sqrt{\epsilon}}{sqrt(eps)} (about
+\eqn{1.5 \times 10^{-8}}{1.5e-8}) times the largest absolute value of the
+neighbourhood (at least 1) is rounding noise of values that are equal in
+substance, and is returned as 0.
+
 The statistics are
 \deqn{\mathrm{IQR} = Q_{75} - Q_{25}, \qquad \mathrm{IDR} = Q_{90} - Q_{10},}{IQR = Q75 - Q25, IDR = Q90 - Q10,}
 \deqn{D = 1 - \sum_b p_b^2, \qquad T = \frac{1}{n}\sum_j \frac{x_j}{\mu}\ln\frac{x_j}{\mu}, \qquad

@@ -125,9 +125,19 @@ pairs_sharing <- function(key, owner) {
 #' \code{tolerance} metres, twice, the second grid offset by half a cell, so two
 #' copies of a vertex a few nanometres apart are always matched.
 #'
+#' The tolerance is in the units of the coordinates, metres in a projected
+#' system, and is not scaled to the data. The default of 1 mm suits layers
+#' whose cells were made together (a tessellation, a cadastral export); cells
+#' digitised separately or with rounded coordinates can leave gaps of
+#' centimetres, and then no vertex is shared. A warning is given when no two
+#' polygons are neighbours. Check [cardinalities()] in any case, raise the
+#' tolerance to the size of the gaps (below the shortest real edge) or snap the
+#' layer first.
+#'
 #' @param polygons List of polygons, or an sf / sfc object.
 #' @param kind \code{"queen"} or \code{"rook"}.
-#' @param tolerance Vertex matching tolerance (coordinate units).
+#' @param tolerance Vertex matching tolerance, in coordinate units (metres for
+#'   projected data).
 #' @return A \code{morph_weights} object.
 #' @examples
 #' cell <- function(i, j) rbind(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)) * 10
@@ -170,6 +180,11 @@ contiguity <- function(polygons, kind = c("queen", "rook"), tolerance = 1e-3) {
     }
     pi_ <- c(pi_, pr$i)
     pj_ <- c(pj_, pr$j)
+  }
+  if (n > 1L && !length(pi_)) {
+    warning(sprintf(paste("No two of the %d polygons share %s at tolerance = %g coordinate units;",
+                          "the polygons do not touch, or gaps between them exceed the tolerance."),
+                    n, if (kind == "queen") "a vertex" else "an edge", tolerance), call. = FALSE)
   }
   weights_from_pairs(n, pi_, pj_, kind)
 }

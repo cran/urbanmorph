@@ -16,8 +16,7 @@ A data frame.
 \description{
 One row per character computed by this package, with its level (building,
 cell or block), category, label, plain-text formula, KaTeX formula, unit and
-reference. The keys, formulas and references are those of the QGIS plugin
-02Morphometrics, which also computes street segment and node characters.
+reference.
 }
 \examples{
 reg <- morph_indicators()

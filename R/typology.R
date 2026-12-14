@@ -12,7 +12,9 @@ type_palette <- function() {
 #' Robust z-scores
 #'
 #' \eqn{(x - \tilde x) / (\mathrm{IQR} / 1.349)}{(x - median) / (IQR / 1.349)}, with
-#' the population standard deviation when the IQR is zero.
+#' the population standard deviation when the IQR is zero or at floating-point
+#' noise level (see [standardise()]; a warning says so in the second case), and
+#' 0 when the standard deviation is at noise level too.
 #'
 #' @param x Numeric vector.
 #' @return Numeric vector (\code{NA} where \code{x} is missing).
@@ -20,15 +22,23 @@ type_palette <- function() {
 #' robust_z(c(1, 2, 3, 4, 100))
 #' @export
 robust_z <- function(x) {
+  res <- robust_z0(x)
+  if (res$noisy) {
+    warning("The IQR is at floating-point noise level; the standard deviation is used instead.",
+            call. = FALSE)
+  }
+  res$z
+}
+
+# robust_z() without the warning; the type cards profile every column and only
+# need the scores.
+robust_z0 <- function(x) {
   x <- as.numeric(x)
   fin <- x[is.finite(x)]
-  if (!length(fin)) return(rep(NA_real_, length(x)))
-  med <- stats::median(fin)
-  q <- stats::quantile(fin, c(0.25, 0.75), names = FALSE, type = 7)
-  s <- (q[2L] - q[1L]) / 1.349
-  if (s <= 0) s <- sqrt(mean((fin - mean(fin))^2))
-  if (s <= 0) return(ifelse(is.finite(x), 0, NA_real_))
-  (x - med) / s
+  if (!length(fin)) return(list(z = rep(NA_real_, length(x)), noisy = FALSE))
+  rs <- robust_scale(fin)
+  if (!(rs$scale > 0)) return(list(z = ifelse(is.finite(x), 0, NA_real_), noisy = rs$noisy))
+  list(z = (x - stats::median(fin)) / rs$scale, noisy = rs$noisy)
 }
 
 fin <- function(v) !is.null(v) && length(v) == 1L && is.finite(v)
@@ -94,6 +104,9 @@ roman <- function(i) as.character(utils::as.roman(i))
 #'
 #' \deqn{\zeta_{c,f} = \operatorname{median}_{i \in c} \frac{x_{if} - \tilde x_f}{\mathrm{IQR}_f / 1.349}}{zeta = median over the cluster of the robust z-score}
 #'
+#' The scores are those of [robust_z()], with the same fallback for an IQR at
+#' noise level (without the warning).
+#'
 #' @param values Data frame of characters, one row per unit. Naming reads the
 #'   columns \code{bld_area}, \code{bld_height}, \code{bld_shared_walls},
 #'   \code{bld_elongation}, \code{nbr_alignment}, \code{cell_coverage} and
@@ -119,7 +132,7 @@ type_cards <- function(values, labels, area = NULL, profile = NULL, top = 5L) {
   if (length(labels) != nrow(values)) stop("One label per row of 'values' is needed.", call. = FALSE)
   if (is.null(area)) area <- rep(1, length(labels))
   fields <- if (is.null(profile)) names(values) else intersect(profile, names(values))
-  z <- lapply(values[fields], robust_z)
+  z <- lapply(values[fields], function(v) robust_z0(v)$z)
   total <- sum(area, na.rm = TRUE)
   if (!(total > 0)) total <- 1
   offset <- if (min(labels) == 0L) 1L else 0L

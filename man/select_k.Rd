@@ -10,7 +10,7 @@ select_k(
   k_max = 12L,
   seed = 42L,
   method = c("kmeans", "ward"),
-  n_init = 5L,
+  n_init = 10L,
   sample_max = 10000L
 )
 }
@@ -23,7 +23,8 @@ select_k(
 
 \item{method}{\code{"kmeans"} or \code{"ward"}.}
 
-\item{n_init}{k-means starts per \code{k}.}
+\item{n_init}{k-means starts per \code{k}; fewer than the 30 of \code{\link[=cluster_fit]{cluster_fit()}}
+because only the curves are read.}
 
 \item{sample_max}{Largest number of rows used for the curves.}
 }
@@ -36,6 +37,16 @@ Fits every \code{k} in \code{k_min..k_max} and reports the silhouette,
 Calinski-Harabasz, Davies-Bouldin and within-cluster sum of squares; the
 chosen \code{k} is the elbow of the sum of squares by \code{\link[=kneedle]{kneedle()}}. Above
 \code{sample_max} rows the curves are read on a seeded subsample.
+}
+\details{
+The elbow depends on the search range. Kneedle measures each point against
+the chord from \code{k_min} to \code{k_max}, so a different \code{k_max}
+gives a different chord and can give a different \code{k}: on the data of
+\code{\link[=demo_town]{demo_town()}} the rule picks 4 for \code{k_max = 6}, 5 from 7 to 13 and 6
+(the planted number) at 14. Treat \code{chosen_k} as a proposal, report the range with it
+(the \code{rule} element names it), compare neighbouring values with the
+indices in \code{curves}, and pass \code{k} explicitly when there is a
+reason for a given number of types.
 }
 \examples{
 X <- rbind(matrix(rnorm(60), 30), matrix(rnorm(60, 8), 30), cbind(rnorm(30, 16), rnorm(30)))

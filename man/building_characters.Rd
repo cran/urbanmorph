@@ -22,7 +22,9 @@ Data frame, one row per building.
 Dimension, shape and distribution characters of building footprints
 (see \code{\link[=morph_indicators]{morph_indicators()}} for the formulas). Height characters are written
 only when heights are given; undefined values are \code{NA}, never a
-sentinel.
+sentinel. A footprint whose exterior ring (of any part) has fewer than three
+distinct vertices is kept, with its area, perimeter and shared walls and
+\code{NA} shape and height characters, and a warning lists it.
 }
 \examples{
 sq <- function(x0, w) rbind(c(x0, 0), c(x0 + w, 0), c(x0 + w, 10), c(x0, 10))

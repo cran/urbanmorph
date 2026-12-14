@@ -20,6 +20,30 @@ as_num_matrix <- function(X) {
   X
 }
 
+# Relative size below which a spread is floating-point noise.
+noise_tol <- sqrt(.Machine$double.eps)
+
+pop_sd <- function(v) {
+  v <- v[is.finite(v)]
+  if (!length(v)) return(NA_real_)
+  sqrt(mean((v - mean(v))^2))
+}
+
+# Robust scale IQR / 1.349 of the finite values of v. An IQR at noise size relative to
+# the values counts as zero and the population standard deviation is used instead; a
+# standard deviation of noise size gives 0 (no spread). `noisy` flags a non-zero IQR
+# that was treated as zero.
+robust_scale <- function(v) {
+  v <- v[is.finite(v)]
+  if (!length(v)) return(list(scale = NA_real_, noisy = FALSE))
+  tol <- noise_tol * max(1, stats::median(abs(v)))
+  q <- stats::quantile(v, c(0.25, 0.75), names = FALSE, type = 7)
+  iqr <- q[2L] - q[1L]
+  if (iqr > tol) return(list(scale = iqr / 1.349, noisy = FALSE))
+  s <- pop_sd(v)
+  list(scale = if (s > tol) s else 0, noisy = iqr > 0)
+}
+
 #' Standardise characters
 #'
 #' Column-wise z-scores (population standard deviation) or robust scores
@@ -28,6 +52,14 @@ as_num_matrix <- function(X) {
 #' without spread becomes 0.
 #'
 #' \deqn{z_{if} = \frac{x_{if} - \bar x_f}{s_f}, \qquad s_f = \sqrt{\tfrac{1}{n}\sum_i (x_{if} - \bar x_f)^2}}{z = (x - mean) / sd (population)}
+#'
+#' For the robust scores, an IQR no larger than
+#' \eqn{\sqrt{\epsilon}\,\max(1, \operatorname{median}|x|)}{sqrt(eps) * max(1, median |x|)}
+#' (\eqn{\epsilon}{eps} the machine precision, so about \eqn{1.5 \times 10^{-8}}{1.5e-8}
+#' relative) is floating-point noise, not spread: such a column is scaled by its
+#' population standard deviation instead, with a warning naming it, and a column
+#' whose standard deviation is that small too becomes 0. Values that are equal
+#' up to rounding would otherwise get scores of \eqn{10^{15}}{1e15}.
 #'
 #' @param X Numeric matrix or data frame.
 #' @param method \code{"z"} or \code{"robust"}.
@@ -40,23 +72,22 @@ standardise <- function(X, method = c("z", "robust"), clip = NULL) {
   method <- match.arg(method)
   X <- as_num_matrix(X)
   if (nrow(X) == 0L) stop("Nothing to standardise.", call. = FALSE)
-  pop_sd <- function(v) {
-    v <- v[is.finite(v)]
-    if (!length(v)) return(NA_real_)
-    sqrt(mean((v - mean(v))^2))
-  }
   if (method == "z") {
     centre <- apply(X, 2L, function(v) if (any(is.finite(v))) mean(v[is.finite(v)]) else NA_real_)
     scale <- apply(X, 2L, pop_sd)
   } else {
     centre <- apply(X, 2L, function(v) if (any(is.finite(v))) stats::median(v[is.finite(v)]) else NA_real_)
-    scale <- apply(X, 2L, function(v) {
-      v <- v[is.finite(v)]
-      if (!length(v)) return(NA_real_)
-      q <- stats::quantile(v, c(0.25, 0.75), names = FALSE, type = 7)
-      s <- (q[2L] - q[1L]) / 1.349
-      if (s > 0) s else pop_sd(v)
-    })
+    rs <- lapply(seq_len(ncol(X)), function(j) robust_scale(X[, j]))
+    scale <- vapply(rs, function(r) r$scale, 0)
+    noisy <- which(vapply(rs, function(r) r$noisy, TRUE))
+    if (length(noisy)) {
+      nm <- colnames(X)
+      nm <- if (is.null(nm)) paste("column", noisy) else nm[noisy]
+      shown <- paste(utils::head(nm, 6L), collapse = ", ")
+      if (length(nm) > 6L) shown <- sprintf("%s and %d more", shown, length(nm) - 6L)
+      warning(sprintf("The IQR of %s is at floating-point noise level; the standard deviation is used instead.",
+                      shown), call. = FALSE)
+    }
   }
   centre[!is.finite(centre)] <- 0
   scale[!(is.finite(scale) & scale > 0)] <- Inf
@@ -175,7 +206,7 @@ lloyd <- function(X, C, max_iter, tol, w) {
 #' X <- rbind(matrix(rnorm(40), 20), matrix(rnorm(40, 8), 20))
 #' table(kmeans_pp(X, 2)$labels)
 #' @export
-kmeans_pp <- function(X, k, seed = 42L, n_init = 10L, max_iter = 300L, tol = 1e-10, weights = NULL) {
+kmeans_pp <- function(X, k, seed = 42L, n_init = 30L, max_iter = 300L, tol = 1e-10, weights = NULL) {
   X <- as_num_matrix(X)
   n <- nrow(X)
   if (k < 1L || k > n) stop(sprintf("k = %d is outside 1..%d.", k, n), call. = FALSE)
@@ -308,7 +339,7 @@ relabel <- function(labels) {
 #' X <- rbind(matrix(rnorm(40), 20), matrix(rnorm(40, 8), 20))
 #' table(cluster_fit(X, 2, "ward"))
 #' @export
-cluster_fit <- function(X, k, method = c("kmeans", "ward"), seed = 42L, n_init = 10L) {
+cluster_fit <- function(X, k, method = c("kmeans", "ward"), seed = 42L, n_init = 30L) {
   method <- match.arg(method)
   lab <- if (method == "kmeans") kmeans_pp(X, k, seed = seed, n_init = n_init)$labels
          else ward_clusters(X, k, seed = seed)
@@ -463,6 +494,10 @@ cluster_margin <- function(X, labels) {
 #'
 #' \deqn{k^{*} = \arg\max_{k} \left[ (1 - \tilde k) - \tilde W_k \right]}{k* = argmax over k of (1 - k~) - W~}
 #'
+#' Both axes are scaled by the first and last point, so the elbow is relative to
+#' the range of \code{k} passed: adding or removing points at either end moves
+#' the chord and can move the elbow.
+#'
 #' @param k Increasing numeric vector of cluster counts.
 #' @param y Curve values (for example the within-cluster sum of squares).
 #' @return The elbow \code{k}.
@@ -486,11 +521,21 @@ kneedle <- function(k, y) {
 #' chosen \code{k} is the elbow of the sum of squares by [kneedle()]. Above
 #' \code{sample_max} rows the curves are read on a seeded subsample.
 #'
+#' The elbow depends on the search range. Kneedle measures each point against
+#' the chord from \code{k_min} to \code{k_max}, so a different \code{k_max}
+#' gives a different chord and can give a different \code{k}: on the data of
+#' [demo_town()] the rule picks 4 for \code{k_max = 6}, 5 from 7 to 13 and 6
+#' (the planted number) at 14. Treat \code{chosen_k} as a proposal, report the range with it
+#' (the \code{rule} element names it), compare neighbouring values with the
+#' indices in \code{curves}, and pass \code{k} explicitly when there is a
+#' reason for a given number of types.
+#'
 #' @param X Numeric matrix.
 #' @param k_min,k_max Range of cluster counts.
 #' @param seed Seed.
 #' @param method \code{"kmeans"} or \code{"ward"}.
-#' @param n_init k-means starts per \code{k}.
+#' @param n_init k-means starts per \code{k}; fewer than the 30 of [cluster_fit()]
+#'   because only the curves are read.
 #' @param sample_max Largest number of rows used for the curves.
 #' @return List with a data frame \code{curves} (k, silhouette, ch, db,
 #'   inertia, score), \code{chosen_k}, \code{rule} and \code{sample}.
@@ -499,7 +544,7 @@ kneedle <- function(k, y) {
 #' select_k(X, 2, 6)$chosen_k
 #' @export
 select_k <- function(X, k_min = 2L, k_max = 12L, seed = 42L, method = c("kmeans", "ward"),
-                     n_init = 5L, sample_max = 10000L) {
+                     n_init = 10L, sample_max = 10000L) {
   method <- match.arg(method)
   X <- as_num_matrix(X)
   n <- nrow(X)
@@ -540,6 +585,7 @@ select_k <- function(X, k_min = 2L, k_max = 12L, seed = 42L, method = c("kmeans"
   }
   cur$score <- (scaled(cur$silhouette) + scaled(cur$ch) + scaled(cur$db, FALSE)) / 3
   list(curves = cur, chosen_k = as.integer(kneedle(ks, cur$inertia)), method = method,
-       rule = "elbow of the within-cluster sum of squares (Kneedle, Satopaa et al. 2011); ties to the smaller k",
+       rule = sprintf(paste("elbow of the within-cluster sum of squares over k = %d..%d",
+                            "(Kneedle, Satopaa et al. 2011); ties to the smaller k"), k_min, k_max),
        sample = if (sampled) n else NA_integer_)
 }

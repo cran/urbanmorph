@@ -1,6 +1,6 @@
 #' Urban-fabric typology from buildings and cells
 #'
-#' The whole chain of the 02Morphometrics lab on cells that are already
+#' The whole typology chain on cells that are already
 #' given: building and cell characters, contextual statistics over k-order
 #' queen contiguity, standardisation, principal components, the number of
 #' types by the elbow rule, clustering and type cards.
@@ -15,10 +15,11 @@
 #' @param stats Contextual statistics, see [describe_neighbourhoods()].
 #' @param standardise_method \code{"z"} or \code{"robust"}.
 #' @param pca_variance Share of variance kept by the principal components.
-#' @param k Number of types; \code{NULL} chooses it with [select_k()].
+#' @param k Number of types, at least 2; \code{NULL} chooses it with [select_k()].
 #' @param k_min,k_max Range searched when \code{k} is \code{NULL}.
 #' @param method \code{"kmeans"} or \code{"ward"}.
 #' @param seed Seed.
+#' @param n_init k-means starts of the final clustering (see [cluster_fit()]).
 #' @return A list with \code{primary} (data frame of primary characters per
 #'   cell), \code{context} (contextual characters), \code{pca} (see [pca()]),
 #'   \code{diagnostics} (see [select_k()], \code{NULL} when \code{k} is given),
@@ -35,9 +36,13 @@
 morph_typology <- function(buildings, cells, building_of, height = NULL, characters = NULL,
                            order = 3L, stats = c("mean", "iqr", "simpson"),
                            standardise_method = c("z", "robust"), pca_variance = 0.95, k = NULL,
-                           k_min = 2L, k_max = 12L, method = c("kmeans", "ward"), seed = 42L) {
+                           k_min = 2L, k_max = 12L, method = c("kmeans", "ward"), seed = 42L,
+                           n_init = 30L) {
   standardise_method <- match.arg(standardise_method)
   method <- match.arg(method)
+  if (!is.null(k) && !(length(k) == 1L && is.finite(k) && k >= 2)) {
+    stop("A typology needs at least two types: 'k' must be 2 or more (or NULL).", call. = FALSE)
+  }
   buildings <- as_polygons(buildings)
   cells <- as_polygons(cells)
   reg <- registry_table()
@@ -63,7 +68,7 @@ morph_typology <- function(buildings, cells, building_of, height = NULL, charact
     diag <- select_k(p$scores, k_min, k_max, seed = seed, method = method)
     k <- diag$chosen_k
   }
-  labels <- cluster_fit(p$scores, k, method = method, seed = seed)
+  labels <- cluster_fit(p$scores, k, method = method, seed = seed, n_init = n_init)
   area <- if ("cell_area" %in% names(primary)) primary$cell_area else vapply(cells, polygon_area, 0)
   naming <- intersect(c("bld_area", "bld_height", "bld_shared_walls", "bld_elongation",
                         "nbr_alignment", "cell_coverage", "bld_squareness"), names(primary))

@@ -100,10 +100,15 @@ plot(d$curves$k, d$curves$silhouette, type = "b", xlab = "k", ylab = "Silhouette
 par(op)
 ```
 
+The elbow is a proposal. On this town it gives five types and puts the eight
+cells of industrial sheds with the towers; the sheds are a fabric of their own,
+so six types are fitted below.
+
 ## Clustering and type cards
 
 ```{r}
-labels <- cluster_fit(p$scores, d$chosen_k, "kmeans", seed = 42)
+k <- 6
+labels <- cluster_fit(p$scores, k, "kmeans", seed = 42)
 types <- type_cards(cbind(primary, ctx), labels, area = primary$cell_area,
                     profile = names(primary))
 types
@@ -143,10 +148,12 @@ layout(1)
 
 ```{r}
 lab <- morph_typology(town$buildings, town$cells, town$building_of,
-                      town$height, k_max = 10)
-lab$k
-adjusted_rand_index(lab$labels, town$truth)
+                      town$height, k = 6)
+adjusted_rand_index(lab$labels, labels)
 ```
+
+Without `k`, `morph_typology()` takes the elbow of `select_k()` over
+`k_min = 2` to `k_max = 12`.
 
 ## References
 

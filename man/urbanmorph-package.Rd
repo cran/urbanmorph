@@ -6,7 +6,7 @@
 \alias{urbanmorph-package}
 \title{urbanmorph: Urban Morphometrics and Urban-Fabric Typology}
 \description{
-The analytical core of the QGIS plugin 02Morphometrics in base R:
+Urban morphometrics and urban-fabric typology in base R:
 shape characters of building footprints, tessellation cells and blocks,
 spatial weights (queen and rook contiguity, higher order, k nearest
 neighbours, distance band), contextual statistics over k-order
@@ -22,6 +22,7 @@ be passed directly and sf is not required.
 Useful links:
 \itemize{
   \item \url{https://gitlab.com/geophilo1/urbanmorph}
+  \item \url{https://geophilo1.gitlab.io/urbanmorph/}
 }
 
 }

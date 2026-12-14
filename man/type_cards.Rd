@@ -35,6 +35,9 @@ and a colour. When two clusters would share a name the denser one is marked
 }
 \details{
 \deqn{\zeta_{c,f} = \operatorname{median}_{i \in c} \frac{x_{if} - \tilde x_f}{\mathrm{IQR}_f / 1.349}}{zeta = median over the cluster of the robust z-score}
+
+The scores are those of \code{\link[=robust_z]{robust_z()}}, with the same fallback for an IQR at
+noise level (without the warning).
 }
 \examples{
 x <- data.frame(bld_area = c(90, 110, 100, 900, 1100, 1000),

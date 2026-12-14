@@ -18,6 +18,11 @@ gini_sorted <- function(v) {
 #' quantiles of \code{x}; Theil and Gini are defined for non-negative values
 #' only.
 #'
+#' An IQR or IDR no larger than \eqn{\sqrt{\epsilon}}{sqrt(eps)} (about
+#' \eqn{1.5 \times 10^{-8}}{1.5e-8}) times the largest absolute value of the
+#' neighbourhood (at least 1) is rounding noise of values that are equal in
+#' substance, and is returned as 0.
+#'
 #' The statistics are
 #' \deqn{\mathrm{IQR} = Q_{75} - Q_{25}, \qquad \mathrm{IDR} = Q_{90} - Q_{10},}{IQR = Q75 - Q25, IDR = Q90 - Q10,}
 #' \deqn{D = 1 - \sum_b p_b^2, \qquad T = \frac{1}{n}\sum_j \frac{x_j}{\mu}\ln\frac{x_j}{\mu}, \qquad
@@ -60,12 +65,15 @@ describe_neighbourhoods <- function(x, hoods, stats = context_stats, bins = 7L) 
     }
     neg <- any(v < 0)
     mu <- mean(v)
+    # a spread at rounding-noise size relative to the values is 0 (see standardise())
+    tiny <- noise_tol * max(1, abs(vs[1L]), abs(vs[nv]))
+    spread <- function(d) if (d <= tiny) 0 else d
     for (s in stats) {
       out[i, s] <- switch(s,
         mean = mu,
         median = q(0.5),
-        iqr = q(0.75) - q(0.25),
-        idr = q(0.9) - q(0.1),
+        iqr = spread(q(0.75) - q(0.25)),
+        idr = spread(q(0.9) - q(0.1)),
         simpson = if (length(fin)) {
           p <- tabulate(findInterval(v, inner) + 1L, nbins = nb) / length(v)
           1 - sum(p^2)

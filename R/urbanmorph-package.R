@@ -1,6 +1,6 @@
 #' urbanmorph: Urban Morphometrics and Urban-Fabric Typology
 #'
-#' The analytical core of the QGIS plugin 02Morphometrics in base R:
+#' Urban morphometrics and urban-fabric typology in base R:
 #' shape characters of building footprints, tessellation cells and blocks,
 #' spatial weights (queen and rook contiguity, higher order, k nearest
 #' neighbours, distance band), contextual statistics over k-order

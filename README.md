@@ -1,12 +1,9 @@
 # urbanmorph
 
-Urban morphometrics and urban-fabric typology in base R. The package is the
-analytical core of the QGIS plugin
-[02Morphometrics](https://gitlab.com/geophilo1/zero2morphometrics): the same
-characters, formulas, spatial weights, contextual statistics, clustering and type
-cards, without QGIS, GEOS or sf. Its test suite reproduces the plugin's analytic
-values and, through fixtures generated from the plugin's numpy code, its shape,
-context and clustering numbers.
+Urban morphometrics and urban-fabric typology in base R: characters, formulas,
+spatial weights, contextual statistics, clustering and type cards, without GEOS
+or sf. Its test suite checks analytic values and, through fixtures computed by an
+independent Python (numpy) implementation, shape, context and clustering numbers.
 
 What it computes:
 
@@ -26,8 +23,8 @@ What it computes:
   elbow and rule-based type cards.
 
 Tessellation itself (Voronoi cells around footprints) and street-network
-characters stay in the plugin; cells from any source (plots, a tessellation made
-with sf or the plugin) can be used here.
+characters are not computed; cells from any source (plots, a tessellation made
+with sf or another tool) can be used here.
 
 ## Installation
 
@@ -54,8 +51,10 @@ cc <- cell_characters(town$cells, town$buildings, town$building_of, weights = w,
 
 # the whole chain: characters, context, z-scores, PCA, elbow k, k-means, type cards
 lab <- morph_typology(town$buildings, town$cells, town$building_of, town$height)
-lab$types
-adjusted_rand_index(lab$labels, town$truth)  # 1 on the demo town
+lab$k                                        # the elbow proposes 5: sheds join the towers
+lab6 <- morph_typology(town$buildings, town$cells, town$building_of, town$height, k = 6)
+lab6$types
+adjusted_rand_index(lab6$labels, town$truth) # 1: the planted fabrics
 ```
 
 With sf data:

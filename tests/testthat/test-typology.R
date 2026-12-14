@@ -43,6 +43,23 @@ test_that("demo town: planted fabrics recovered end to end, deterministic", {
   expect_identical(again$labels, lab$labels)
 })
 
+test_that("demo town: robust scaling no longer collapses to one component", {
+  town <- demo_town()
+  expect_warning(rob <- morph_typology(town$buildings, town$cells, town$building_of, town$height,
+                                       standardise_method = "robust", k = 6),
+                 "cell_circ_compact")
+  expect_gt(ncol(rob$pca$scores), 1L)
+  expect_lt(rob$pca$explained[1], 0.95)
+  expect_gt(adjusted_rand_index(rob$labels, town$truth), 0.3)
+})
+
+test_that("a typology needs k >= 2", {
+  town <- demo_town()
+  for (k in list(1, 0, NA, c(3, 4))) {
+    expect_error(morph_typology(town$buildings, town$cells, town$building_of, k = k), "at least two types")
+  }
+})
+
 test_that("sf objects are accepted", {
   skip_if_not_installed("sf")
   town <- demo_town()

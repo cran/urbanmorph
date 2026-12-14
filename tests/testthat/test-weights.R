@@ -24,7 +24,18 @@ test_that("vertices a few nanometres apart are matched; T-junctions follow libpy
   b[c(1, 4), 1] <- b[c(1, 4), 1] + 3e-9
   expect_equal(contiguity(list(a, b), "rook")$neighbours[[1]], 2L)
   t3 <- list(rect(0, 0, 20, 10), rect(0, 10, 10, 10), rect(10, 10, 10, 10))
-  expect_equal(contiguity(t3, "rook")$neighbours[[1]], integer(0))
+  expect_no_warning(r3 <- contiguity(t3, "rook"))
+  expect_equal(r3$neighbours[[1]], integer(0))
+})
+
+test_that("contiguity warns when no two polygons are neighbours", {
+  gap <- list(rect(0, 0, 10, 10), rect(10.05, 0, 10, 10))
+  expect_warning(w <- contiguity(gap), "No two of the 2 polygons share a vertex at tolerance = 0.001")
+  expect_equal(cardinalities(w), c(0L, 0L))
+  expect_no_warning(w2 <- contiguity(gap, tolerance = 0.1))
+  expect_equal(cardinalities(w2), c(1L, 1L))
+  expect_warning(contiguity(gap, "rook"), "share an edge")
+  expect_no_warning(contiguity(list(rect(0, 0, 10, 10))))
 })
 
 test_that("kNN: ends take the two next points; distance band is inclusive", {

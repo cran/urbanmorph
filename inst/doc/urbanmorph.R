@@ -45,7 +45,8 @@ plot(d$curves$k, d$curves$silhouette, type = "b", xlab = "k", ylab = "Silhouette
 par(op)
 
 ## -----------------------------------------------------------------------------
-labels <- cluster_fit(p$scores, d$chosen_k, "kmeans", seed = 42)
+k <- 6
+labels <- cluster_fit(p$scores, k, "kmeans", seed = 42)
 types <- type_cards(cbind(primary, ctx), labels, area = primary$cell_area,
                     profile = names(primary))
 types
@@ -77,7 +78,6 @@ layout(1)
 
 ## -----------------------------------------------------------------------------
 lab <- morph_typology(town$buildings, town$cells, town$building_of,
-                      town$height, k_max = 10)
-lab$k
-adjusted_rand_index(lab$labels, town$truth)
+                      town$height, k = 6)
+adjusted_rand_index(lab$labels, labels)
 

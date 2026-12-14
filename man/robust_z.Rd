@@ -14,7 +14,9 @@ Numeric vector (\code{NA} where \code{x} is missing).
 }
 \description{
 \eqn{(x - \tilde x) / (\mathrm{IQR} / 1.349)}{(x - median) / (IQR / 1.349)}, with
-the population standard deviation when the IQR is zero.
+the population standard deviation when the IQR is zero or at floating-point
+noise level (see \code{\link[=standardise]{standardise()}}; a warning says so in the second case), and
+0 when the standard deviation is at noise level too.
 }
 \examples{
 robust_z(c(1, 2, 3, 4, 100))

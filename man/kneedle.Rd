@@ -21,6 +21,10 @@ smaller \eqn{k}.
 }
 \details{
 \deqn{k^{*} = \arg\max_{k} \left[ (1 - \tilde k) - \tilde W_k \right]}{k* = argmax over k of (1 - k~) - W~}
+
+Both axes are scaled by the first and last point, so the elbow is relative to
+the range of \code{k} passed: adding or removing points at either end moves
+the chord and can move the elbow.
 }
 \examples{
 kneedle(2:8, c(1000, 520, 300, 250, 220, 205, 196))

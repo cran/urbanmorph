@@ -1,5 +1,5 @@
-# Analytic values of test_context in tests/smoke_indicators.py of the plugin, then the
-# plugin's numpy values on a fixture (data-raw/make_fixtures.py).
+# Analytic values, then the numpy reference values on a fixture
+# (data-raw/make_fixtures.py).
 
 full <- weights_from_pairs(4, c(1, 1, 1, 2, 2, 3), c(2, 3, 4, 3, 4, 4))
 chain <- weights_from_pairs(4, c(1, 2, 3), c(2, 3, 4))
@@ -29,7 +29,7 @@ test_that("missing values are skipped; all missing gives NA; negatives void Thei
   expect_error(describe_neighbourhoods(1:4, with_self(full), "mode"), "Unknown")
 })
 
-test_that("all seven statistics equal the plugin's numpy values", {
+test_that("all seven statistics equal the numpy reference values", {
   x <- fixture("context_x.csv")$x
   ref <- fixture("context_expected.csv")
   n <- length(x)
@@ -45,4 +45,13 @@ test_that("contextual names its columns and lifts the order", {
   expect_equal(out$a_mean[1], 2)
   expect_equal(out$a_med[3], 3)
   expect_error(contextual(data.frame(a = 1:3), w), "do not match")
+})
+
+test_that("an IQR or IDR of rounding noise is 0; a real small spread is kept", {
+  x <- 1e5 * (1 + c(0, 2^-50, -2^-50, 2^-49))
+  r <- describe_neighbourhoods(x, with_self(full), stats = c("iqr", "idr"))
+  expect_identical(r$iqr, rep(0, 4))
+  expect_identical(r$idr, rep(0, 4))
+  s <- describe_neighbourhoods(c(1, 1.001, 1.002, 1.003), with_self(full), stats = "iqr")
+  expect_equal(s$iqr[1], 0.0015, tolerance = 1e-9)
 })

@@ -24,6 +24,14 @@ without spread becomes 0.
 }
 \details{
 \deqn{z_{if} = \frac{x_{if} - \bar x_f}{s_f}, \qquad s_f = \sqrt{\tfrac{1}{n}\sum_i (x_{if} - \bar x_f)^2}}{z = (x - mean) / sd (population)}
+
+For the robust scores, an IQR no larger than
+\eqn{\sqrt{\epsilon}\,\max(1, \operatorname{median}|x|)}{sqrt(eps) * max(1, median |x|)}
+(\eqn{\epsilon}{eps} the machine precision, so about \eqn{1.5 \times 10^{-8}}{1.5e-8}
+relative) is floating-point noise, not spread: such a column is scaled by its
+population standard deviation instead, with a warning naming it, and a column
+whose standard deviation is that small too becomes 0. Values that are equal
+up to rounding would otherwise get scores of \eqn{10^{15}}{1e15}.
 }
 \examples{
 standardise(cbind(c(1, 2, 3), c(5, 5, NA)))$scores

@@ -1,4 +1,4 @@
-# Analytic values of tests/smoke_indicators.py of the QGIS plugin.
+# Analytic values of the building, cell and block characters.
 
 test_that("registry: every key has a label, formula, KaTeX form, unit and reference", {
   reg <- morph_indicators()
@@ -30,6 +30,18 @@ test_that("buildings: shared walls, volume, floor area, NA not sentinel", {
   expect_true("bld_area" %in% names(out2))
   expect_equal(names(building_characters(polys, keys = c("bld_area", "cell_area"))), "bld_area")
   expect_error(building_characters(polys, keys = "nope"), "Unknown")
+})
+
+test_that("buildings: rings with fewer than three distinct vertices are kept with a warning", {
+  line <- rbind(c(X0, Y0), c(X0 + 10, Y0 + 10))
+  spike <- rbind(c(X0, Y0), c(X0 + 10, Y0), c(X0, Y0), c(X0 + 10, Y0))
+  polys <- list(rect(0, 0, 10, 10), line, spike)
+  expect_warning(out <- building_characters(polys), "2 footprint\\(s\\).*building 2, 3")
+  expect_equal(nrow(out), 3)
+  expect_equal(out$bld_area[2:3], c(0, 0))
+  expect_true(all(is.na(out$bld_elongation[2:3])))
+  expect_equal(out$bld_area[1], 100)
+  expect_no_warning(building_characters(polys[1]))
 })
 
 test_that("touching pairs and joined structures", {

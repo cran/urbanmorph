@@ -11,7 +11,8 @@ contiguity(polygons, kind = c("queen", "rook"), tolerance = 0.001)
 
 \item{kind}{\code{"queen"} or \code{"rook"}.}
 
-\item{tolerance}{Vertex matching tolerance (coordinate units).}
+\item{tolerance}{Vertex matching tolerance, in coordinate units (metres for
+projected data).}
 }
 \value{
 A \code{morph_weights} object.
@@ -21,6 +22,16 @@ Queen neighbours share at least one vertex, rook neighbours at least one
 edge (the libpysal rule used by momepy). Vertices are matched on a grid of
 \code{tolerance} metres, twice, the second grid offset by half a cell, so two
 copies of a vertex a few nanometres apart are always matched.
+}
+\details{
+The tolerance is in the units of the coordinates, metres in a projected
+system, and is not scaled to the data. The default of 1 mm suits layers
+whose cells were made together (a tessellation, a cadastral export); cells
+digitised separately or with rounded coordinates can leave gaps of
+centimetres, and then no vertex is shared. A warning is given when no two
+polygons are neighbours. Check \code{\link[=cardinalities]{cardinalities()}} in any case, raise the
+tolerance to the size of the gaps (below the shortest real edge) or snap the
+layer first.
 }
 \examples{
 cell <- function(i, j) rbind(c(i, j), c(i + 1, j), c(i + 1, j + 1), c(i, j + 1)) * 10
